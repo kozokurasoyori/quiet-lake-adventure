@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Quiet Lake Adventure 🌅</title>
+<style>
+  :root{
+    --bg1:#a8e6ff; --bg2:#fde8c8; --card:#ffffff;
+    --ink:#2b3a55; --soft:#7a8aa8;
+    --blank:#fff4d6; --blankborder:#ffce5c;
+    --rightd:#4caf50; --wrongd:#e85d5d; --pick:#ffd166;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:"Comic Sans MS","Baloo 2",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);
+    min-height:100vh; padding:16px 12px 60px;
+  }
+  .wrap{max-width:720px; margin:0 auto;}
+  h1{text-align:center; font-size:clamp(24px,6vw,40px); margin:6px 0 2px; text-shadow:2px 2px 0 #fff;}
+  .sub{text-align:center; color:var(--soft); margin:0 0 14px; font-size:15px;}
+
+  .scorebar{
+    position:sticky; top:8px; z-index:20;
+    display:flex; align-items:center; gap:10px;
+    background:var(--card); border:3px solid #fff; border-radius:18px;
+    padding:8px 14px; box-shadow:0 6px 18px rgba(80,110,160,.25); margin-bottom:14px;
+  }
+  .stars{font-size:20px;}
+  .progress{flex:1; height:14px; background:#eef3fb; border-radius:10px; overflow:hidden;}
+  .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,#7ed957,#33c4b3); transition:width .4s ease;}
+  .scoretxt{font-weight:bold; font-size:15px; white-space:nowrap;}
+
+  .card{background:var(--card); border-radius:24px; padding:20px 18px 24px;
+    box-shadow:0 10px 30px rgba(80,110,160,.20); margin-bottom:16px;}
+
+  .qnum{text-align:center; color:#33a; font-weight:bold; font-size:15px; margin-bottom:6px;}
+  .sentence{font-size:clamp(19px,5vw,24px); line-height:1.9; text-align:center; margin:4px 0 16px;}
+  .blank{
+    display:inline-block; min-width:120px; text-align:center;
+    background:var(--blank); border-bottom:3px solid var(--blankborder);
+    border-radius:10px; padding:2px 12px; margin:0 3px; font-weight:bold; color:#9a7b2b;
+  }
+  .blank.correct{background:#e3ffd9; border-bottom-color:var(--rightd); color:var(--rightd);}
+  .blank.incorrect{background:#ffe0e0; border-bottom-color:var(--wrongd); color:var(--wrongd); animation:shake .4s;}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+  .choices{display:flex; flex-wrap:wrap; gap:10px; justify-content:center;}
+  .word{
+    font-size:clamp(16px,4.4vw,20px); font-weight:bold; cursor:pointer;
+    background:#fff; border:2px solid #d7e6fb; border-radius:14px;
+    padding:10px 16px; transition:transform .12s, background .2s; box-shadow:0 3px 0 #d7e6fb; user-select:none;
+  }
+  .word:hover{transform:translateY(-2px);}
+  .word.right{background:#d9ffcc; border-color:var(--rightd); box-shadow:0 3px 0 var(--rightd);}
+  .word.wrong{background:#ffd9d9; border-color:var(--wrongd); box-shadow:0 3px 0 var(--wrongd);}
+  .word.dim{opacity:.4;}
+  .word.locked{pointer-events:none;}
+
+  .feedback{text-align:center; min-height:30px; margin:16px 0 4px; font-size:19px; font-weight:bold;}
+  .feedback.ok{color:var(--rightd);}
+  .feedback.no{color:var(--wrongd);}
+  .feedback small{display:block; font-weight:normal; color:var(--soft); font-size:14px; margin-top:4px;}
+
+  .btn{display:block; margin:10px auto 0; font-family:inherit; font-weight:bold; font-size:19px;
+    color:#fff; border:none; border-radius:40px; cursor:pointer; padding:13px 34px;
+    background:linear-gradient(90deg,#7ed957,#33c4b3); box-shadow:0 6px 0 #2a9d8f; transition:transform .1s;}
+  .btn:active{transform:translateY(3px); box-shadow:0 3px 0 #2a9d8f;}
+  .btn.orange{background:linear-gradient(90deg,#ff9a3c,#ff6b9d); box-shadow:0 6px 0 #d8527e;}
+  .btn.orange:active{box-shadow:0 3px 0 #d8527e;}
+  .btn.hidden{display:none;}
+
+  .result{display:none; text-align:center;}
+  .result.show{display:block; animation:pop .4s;}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .result .big{font-size:64px; margin:6px 0;}
+  .result .msg{font-size:24px; font-weight:bold;}
+  .result .det{color:var(--soft); margin:6px 0 12px; font-size:18px;}
+
+  .tip{background:#fff8e6; border-left:5px solid #ffce5c; border-radius:10px; padding:12px 14px;
+    font-size:14px; color:#7a6a3a; line-height:1.6; margin-top:10px;}
+  .section-title{font-size:20px; margin:2px 0 8px; text-align:center;}
+
+  .iconbtn{font-family:inherit; cursor:pointer; border:2px solid #d7e6fb; background:#fff;
+    border-radius:14px; font-size:18px; padding:4px 8px; line-height:1; transition:transform .1s;}
+  .iconbtn:active{transform:scale(.92);}
+  .iconbtn.big{display:block; margin:0 auto 16px; font-size:16px; font-weight:bold; color:#3a6; padding:8px 18px;
+    box-shadow:0 3px 0 #d7e6fb;}
+  .iconbtn.muted{opacity:.5;}
+  .speaking{outline:3px solid #ffb703 !important;}
+
+  .confetti{position:fixed; top:-12px; width:10px; height:14px; z-index:50; pointer-events:none; border-radius:2px;}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg);}}
+  footer{text-align:center; color:#6b7da0; font-size:12px; margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🌅 The Quiet Lake Adventure</h1>
+  <p class="sub">Read the sentence and tap the right word! / 文を読んで正しい言葉をタップ</p>
+
+  <div class="scorebar">
+    <span class="stars" id="stars">⭐</span>
+    <div class="progress"><i id="pbar"></i></div>
+    <span class="scoretxt">Q<span id="qcur">1</span>/10 · <span id="score">0</span>✅</span>
+    <button class="iconbtn" id="muteBtn" title="Sound on/off">🔊</button>
+  </div>
+
+  <!-- Quiz card -->
+  <div class="card" id="quizCard">
+    <div class="qnum" id="qnum">Question 1</div>
+    <div class="sentence" id="sentence"></div>
+    <button class="iconbtn big" id="replayBtn" title="Hear it again">🔊 Hear it again</button>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn hidden" id="nextBtn">Next ➡️</button>
+  </div>
+
+  <!-- Result card -->
+  <div class="card result" id="result">
+    <div class="big" id="resEmoji">🎉</div>
+    <div class="msg" id="resMsg"></div>
+    <div class="det" id="resDet"></div>
+    <button class="btn orange" id="againBtn">Play again 🔁</button>
+  </div>
+
+  <div class="card">
+    <div class="section-title">💡 ことばの まほうの ヒント</div>
+    <div class="tip">この ことばは ぜんぶ <b>「ス（/s/）」</b>の おとが するよ。でも つづりが むずかしいんだ！<br>
+    <b>scent・science・scissors・scene・crescent</b> は、<b>c</b> が「ス」の おとに なるよ。<br>
+    <b>rustle・listen・whistle・sandcastle・muscle</b> には、おとに ならない（よまない）<b>t や c</b> が かくれているよ。🤫</div>
+  </div>
+
+  <footer>Made for young readers • The Quiet Lake Adventure</footer>
+</div>
+
+<script>
+const ALL = ["rustle","listen","whistle","sandcastle","crescent","scent","science","scissors","muscle","scene"];
+
+const STORY = [
+  {pre:"One evening, we went to the lake to watch a beautiful sunset", post:".", answer:"scene"},
+  {pre:"“", post:" closely,” he whispered.", answer:"listen"},
+  {pre:"We heard the tall grass", post:" softly in the wind.", answer:"rustle"},
+  {pre:"Far away, a bird began to", post:" a sweet tune.", answer:"whistle"},
+  {pre:"High above us, a thin", post:" moon began to glow.", answer:"crescent"},
+  {pre:"The flowers along the path gave off a lovely", post:".", answer:"scent"},
+  {pre:"The next day, our class went to a fun", post:" fair.", answer:"science"},
+  {pre:"We watched a robot cut paper with giant", post:".", answer:"scissors"},
+  {pre:"We learned that every", post:" in our body helps us move.", answer:"muscle"},
+  {pre:"On the way home, we built a tall", post:" on the beach.", answer:"sandcastle"}
+];
+
+let qi = 0;      // current question index
+let score = 0;
+let answered = false;
+let soundOn = true;
+
+/* ---------- Voice (Web Speech API) ---------- */
+const synth = window.speechSynthesis;
+let enVoice = null;
+function pickVoice(){
+  if(!synth) return;
+  const vs = synth.getVoices();
+  // prefer a clear English voice, favor child/female names if present
+  enVoice = vs.find(v=>/en[-_]US/i.test(v.lang) && /female|samantha|google us/i.test(v.name))
+         || vs.find(v=>/en[-_](US|GB)/i.test(v.lang))
+         || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if(synth){ pickVoice(); synth.onvoiceschanged = pickVoice; }
+
+function speak(text, {rate=0.9, pitch=1.15, cb}={}){
+  if(!soundOn || !synth){ if(cb) cb(); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='en-US'; u.rate=rate; u.pitch=pitch; u.volume=1;
+  if(enVoice) u.voice=enVoice;
+  if(cb) u.onend = cb;
+  synth.speak(u);
+}
+function speakSentence(){
+  const q=STORY[qi];
+  const text=(q.pre+' '+q.answer+' '+q.post).replace(/[“”"]/g,'').replace(/\s+/g,' ').trim();
+  // read sentence with the word filled in so kids hear the full story line
+  speak(text, {rate:0.88});
+}
+
+/* ---------- Sound effects (WebAudio) ---------- */
+let actx=null;
+function beep(freqs, dur=0.15, type='sine'){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    let t=actx.currentTime;
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type; o.frequency.value=f;
+      o.connect(g); g.connect(actx.destination);
+      const st=t+i*dur;
+      g.gain.setValueAtTime(0.0001,st);
+      g.gain.exponentialRampToValueAtTime(0.25,st+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001,st+dur);
+      o.start(st); o.stop(st+dur);
+    });
+  }catch(e){}
+}
+const dingSfx=()=>beep([660,880,1175],0.13,'triangle'); // happy rising
+const buzzSfx=()=>beep([200,150],0.18,'sawtooth');      // gentle low
+
+document.getElementById('muteBtn').onclick=function(){
+  soundOn=!soundOn;
+  this.textContent=soundOn?'🔊':'🔇';
+  this.classList.toggle('muted',!soundOn);
+  if(!soundOn && synth) synth.cancel();
+  if(soundOn) speakSentence();
+};
+document.getElementById('replayBtn').onclick=speakSentence;
+
+const sentenceEl = document.getElementById('sentence');
+const choicesEl = document.getElementById('choices');
+const feedbackEl = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// Build 4 choices: correct + 3 random distractors
+function choicesFor(answer){
+  const others = shuffle(ALL.filter(w=>w!==answer)).slice(0,3);
+  return shuffle([answer,...others]);
+}
+
+function cap(w){return w.charAt(0).toUpperCase()+w.slice(1);}
+
+function render(){
+  answered=false;
+  const q=STORY[qi];
+  document.getElementById('qnum').textContent='Question '+(qi+1);
+  document.getElementById('qcur').textContent=qi+1;
+  // sentence with blank
+  sentenceEl.innerHTML = q.pre+' <span class="blank" id="blank">_____</span> '+q.post;
+  // choices
+  choicesEl.innerHTML='';
+  choicesFor(q.answer).forEach(w=>{
+    const el=document.createElement('div');
+    el.className='word'; el.textContent=w; el.dataset.word=w;
+    el.onclick=()=>choose(w,el);
+    choicesEl.appendChild(el);
+  });
+  feedbackEl.textContent=''; feedbackEl.className='feedback';
+  nextBtn.classList.add('hidden');
+  updateBar();
+  // read the sentence aloud automatically
+  setTimeout(speakSentence, 350);
+}
+
+function choose(w,el){
+  if(answered) return;
+  answered=true;
+  const q=STORY[qi];
+  const blank=document.getElementById('blank');
+  const correct = (w===q.answer);
+  // lock all
+  document.querySelectorAll('.word').forEach(x=>{
+    x.classList.add('locked');
+    if(x.dataset.word===q.answer) x.classList.add('right');
+    else x.classList.add('dim');
+  });
+  if(correct){
+    score++;
+    blank.textContent=q.answer; blank.classList.add('correct');
+    feedbackEl.className='feedback ok';
+    feedbackEl.innerHTML='🎉 Correct! <small>The answer is “'+q.answer+'”.</small>';
+    pingConfetti(12); dingSfx();
+    speak('Correct! '+q.answer, {rate:0.9, pitch:1.3});
+  } else {
+    el.classList.remove('dim'); el.classList.add('wrong');
+    blank.textContent=q.answer; blank.classList.add('correct');
+    feedbackEl.className='feedback no';
+    feedbackEl.innerHTML='❌ Not quite — the answer is “'+q.answer+'”. <small>You picked “'+w+'”.</small>';
+    buzzSfx();
+    speak('Oops. The answer is '+q.answer, {rate:0.85, pitch:1.0});
+  }
+  nextBtn.textContent = (qi===STORY.length-1) ? 'See my score 🏆' : 'Next ➡️';
+  nextBtn.classList.remove('hidden');
+  updateBar();
+}
+
+nextBtn.onclick=()=>{
+  if(qi<STORY.length-1){ qi++; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else { finish(); }
+};
+
+function updateBar(){
+  const done = qi + (answered?1:0);
+  document.getElementById('pbar').style.width=(done*10)+'%';
+  document.getElementById('score').textContent=score;
+  document.getElementById('stars').textContent='⭐'.repeat(Math.max(1,Math.round(score/2)));
+}
+
+function finish(){
+  document.getElementById('quizCard').style.display='none';
+  const res=document.getElementById('result'); res.classList.add('show');
+  document.getElementById('resDet').textContent='You got '+score+' out of 10 right!';
+  const e=document.getElementById('resEmoji'), m=document.getElementById('resMsg');
+  let say;
+  if(score===10){e.textContent='🏆';m.textContent='PERFECT! You are a Word Wizard! 🌟'; bigConfetti(); beep([523,659,784,1047],0.16,'triangle'); say='Perfect! You are a word wizard!';}
+  else if(score>=7){e.textContent='🎉';m.textContent='Great job! So close to perfect!'; bigConfetti(); dingSfx(); say='Great job! You got '+score+' out of ten.';}
+  else if(score>=4){e.textContent='💪';m.textContent='Good work! Try again to beat your score.'; say='Good work! You got '+score+' out of ten.';}
+  else {e.textContent='🌱';m.textContent='Nice try! Play again and you’ll do even better.'; say='Nice try! Play again and you will do even better.';}
+  res.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>speak(say,{rate:0.92,pitch:1.25}),500);
+}
+
+document.getElementById('againBtn').onclick=()=>{
+  qi=0; score=0; answered=false;
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('quizCard').style.display='';
+  render(); window.scrollTo({top:0,behavior:'smooth'});
+};
+
+function pingConfetti(n){
+  const colors=['#ff6b9d','#ffd166','#7ed957','#33c4b3','#a8e6ff','#ff9a3c'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=(40+Math.random()*20)+'vw'; c.style.background=colors[i%colors.length];
+    c.style.animation='fall '+(1.5+Math.random()*1.5)+'s linear forwards';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),3500);
+  }
+}
+function bigConfetti(){
+  const colors=['#ff6b9d','#ffd166','#7ed957','#33c4b3','#a8e6ff','#ff9a3c'];
+  for(let i=0;i<80;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw'; c.style.background=colors[i%colors.length];
+    c.style.animation='fall '+(2+Math.random()*2)+'s linear '+(Math.random()*0.6)+'s forwards';
+    document.body.appendChild(c); setTimeout(()=>c.remove(),5000);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
